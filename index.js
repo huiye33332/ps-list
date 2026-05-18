@@ -96,6 +96,41 @@ const resolveExecutablePath = (operatingSystemPlatform, processId, commandLine) 
 	return extractExecutablePath(commandLine);
 };
 
+const extractCommandArguments = (commandLine, executablePath) => {
+	if (!commandLine) {
+		return '';
+	}
+
+	const trimmedCommandLine = commandLine.trim();
+	if (!trimmedCommandLine) {
+		return '';
+	}
+
+	if (executablePath) {
+		const quotedExecutablePath = `"${executablePath}"`;
+
+		if (trimmedCommandLine === executablePath || trimmedCommandLine === quotedExecutablePath) {
+			return '';
+		}
+
+		if (trimmedCommandLine.startsWith(`${executablePath} `)) {
+			return trimmedCommandLine.slice(executablePath.length).trim();
+		}
+
+		if (trimmedCommandLine.startsWith(`${quotedExecutablePath} `)) {
+			return trimmedCommandLine.slice(quotedExecutablePath.length).trim();
+		}
+	}
+
+	if (trimmedCommandLine.startsWith('"')) {
+		const quotedCommandMatch = trimmedCommandLine.match(/^"[^"]*"\s*(.*)$/);
+		return quotedCommandMatch ? quotedCommandMatch[1].trim() : '';
+	}
+
+	const firstSpaceIndex = trimmedCommandLine.indexOf(' ');
+	return firstSpaceIndex === -1 ? '' : trimmedCommandLine.slice(firstSpaceIndex + 1).trim();
+};
+
 // Parse and validate numeric field with fallback
 const parseNumericField = (fieldValue, parserFunction = Number.parseInt, defaultValue = 0) => {
 	if (!fieldValue) {
@@ -139,6 +174,7 @@ const parseProcessFields = ({processId, parentProcessId, userId, cpuUsage, memor
 		memory: parsedMemoryUsagePercentage,
 		name: derivedProcessName,
 		path: resolvedExecutablePath,
+		args: extractCommandArguments(command, resolvedExecutablePath),
 		startTime: makeStartTime(startTimeString),
 		cmd: command || '',
 	};
